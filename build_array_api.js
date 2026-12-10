@@ -1,38 +1,21 @@
-// TODO: Create an empty array and use forEach() and push() to fill it with { title, genre } objects from the books
-const API_URL = "https://matthew-dean-brown.github.io/lifechoices_api/";
-
-// Today's date 
-const TODAY = new Date("2026-12-01");
+const API_BASE_URL = "https://matthew-dean-brown.github.io/lifechoices_api/";
 
 async function buildLibraryArrays() {
     try {
-  
-        const [booksResponse, authorsResponse, membersResponse, loansResponse] =
-            await Promise.all([
-                fetch(`${API_URL}/books`),
-                fetch(`${API_URL}/authors`),
-                fetch(`${API_URL}/members`),
-                fetch(`${API_URL}/loans`)
-            ]);
+// Fetch library data
+        const response = await fetch(API_BASE_URL);
 
-// Check that all requests were successful
-        if (
-            !booksResponse.ok ||
-            !authorsResponse.ok ||
-            !membersResponse.ok ||
-            !loansResponse.ok
-        ) {
+        if (!response.ok) {
             throw new Error("Failed to fetch library data");
         }
 
-// Convert responses into JSON
-        const books = await booksResponse.json();
-        const authors = await authorsResponse.json();
-        const members = await membersResponse.json();
-        const loans = await loansResponse.json();
+        const data = await response.json();
 
+        const books = data.books;
+        const members = data.members;
+        const loans = data.loans;
 
-// 1. Use forEach() and push() to build an array of title and genre
+// 1. Use forEach() and push() to build an array
         const bookDetails = [];
 
         books.forEach(book => {
@@ -42,55 +25,88 @@ async function buildLibraryArrays() {
             });
         });
 
-        console.log("Book Titles and Genres:", bookDetails);
+        console.log("1. BOOK TITLES AND GENRES:");
+        console.log(bookDetails);
 
-// TODO: Use map() to build an array of member full names
-const memberNames = members.map(member =>
-  `${member.firstName} ${member.lastName}`);
-console.log("Member Full Names:", memberNames);
 
-// TODO: Build an array of all the genres, with no duplicates
-const allGenres = [...new Set(books.map(book => book.genre))];
+// 2. Use map() to get member full names
+        const memberNames = members.map(member => {
+            if (member.name) {
+                return member.name;
+            }
 
-console.log("All Genres:", allGenres);
+            return `${member.firstName} ${member.lastName}`;
+        });
 
-// TODO: Build an array of the books that are out of stock (available is 0)
-const outOfStockBooks = books.filter(book => book.available === 0);
+        console.log("2. MEMBER FULL NAMES:");
+        console.log(memberNames);
 
-console.log("Out of Stock Books:", outOfStockBooks);
 
-// TODO: Build an array of overdue loans: not yet returned and due before today
-const overdueLoans = loans.filter(loan => loan.returnDate === null && new Date(loan.dueDate) < TODAY);
+// 3. Get all genres without duplicates
+        const allGenres = [...new Set(
+            books.map(book => book.genre)
+        )];
 
-console.log("Overdue Loans:", overdueLoans);
+        console.log("3. UNIQUE BOOK GENRES:");
+        console.log(allGenres);
 
-// TODO: Combine the members and loans to build an array of { name, totalLoans } objects
-const memberLoanTotals = members.map(member => {          
-  const totalLoans = loans.filter(loan =>
-    loan.memberId === member.id).length;
 
-  return {
-    name: `${member.firstName} ${member.lastName}`,
+// 4. Get books that are out of stock
+        const outOfStockBooks = books.filter(book =>
+            Number(book.available) === 0
+        );
+
+        console.log("4. OUT OF STOCK BOOKS:");
+        console.log(outOfStockBooks);
+
+
+// 5. Get overdue loans
+// Today's date: 1 December 2026
+        const today = new Date("2026-12-01T00:00:00");
+
+        const overdueLoans = loans.filter(loan => {
+            const notReturned =
+                loan.returned === false ||
+                loan.returned === null ||
+                loan.returned === undefined ||
+                loan.returnDate === null;
+
+            const dueDate = new Date(loan.dueDate);
+
+            return (
+                notReturned &&
+                !isNaN(dueDate.getTime()) &&
+                dueDate < today
+            );
+        });
+
+        console.log("5. OVERDUE LOANS:");
+        console.log(overdueLoans);
+
+
+// 6. Combine members and loans
+        const memberLoanTotals = members.map(member => {
+            const totalLoans = loans.filter(loan =>
+                Number(loan.memberId) === Number(member.id)
+            ).length;
+
+            const name = member.name ||
+                `${member.firstName} ${member.lastName}`;
+
+            return {
+                name: name,
                 totalLoans: totalLoans
-  };
-});
+            };
+        });
 
-console.log("Member Loan Totals:", memberLoanTotals);
+        console.log("6. MEMBER LOAN TOTALS:");
+        console.log(memberLoanTotals);
 
-// BONUS TODO: Use template literals to display one of your arrays as an HTML list on a web page
-const bookList = document.getElementById("bookList");
 
-        if (bookList) {
-            bookList.innerHTML = `
-                <ul>
-                    ${bookDetails.map(book =>
-                        `<li>${book.title} - ${book.genre}</li>`
-                    ).join("")}
-                </ul>
-            `;
-        }
+        console.log("ALL TASKS COMPLETED SUCCESSFULLY!");
 
     } catch (error) {
-        console.log("Sorry, something went wrong:", error.message);
+        console.error("Library API Error:", error.message);
     }
 }
+buildLibraryArrays();
