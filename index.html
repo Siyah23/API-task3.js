@@ -3,17 +3,78 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Library Books</title>
+
+    <title>Library Book Collection</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f4f4;
+            padding: 30px;
+        }
+
+        h1 {
+            color: #333;
+        }
+
+        ul {
+            background-color: white;
+            padding: 20px 40px;
+            border-radius: 8px;
+        }
+
+        li {
+            margin-bottom: 12px;
+        }
+    </style>
 </head>
+
 <body>
 
-  <h1>Library Book Collection</h1>
+    <h1>My Library Book Collection</h1>
 
-  <h2>Books and Genres</h2>
+    <p>Here are all the books available in the library:</p>
 
-  <div id="bookList"></div>
+    <ul id="bookList">
+        <li>Loading books...</li>
+    </ul>
 
-  <script src="build_array_api.js"></script>
+    <script>
+        const API_BASE_URL =
+            "https://matthew-dean-brown.github.io/lifechoices_api/";
+
+        async function displayBooks() {
+
+            try {
+                const response = await fetch(API_BASE_URL);
+
+                if (!response.ok) {
+                    throw new Error("Failed to load books");
+                }
+
+                const data = await response.json();
+
+                const books = data.books;
+
+                const bookList = document.getElementById("bookList");
+
+                bookList.innerHTML = books.map(book => `
+                    <li>
+                        <strong>${book.title}</strong>
+                        - ${book.genre}
+                    </li>
+                `).join("");
+
+            } catch (error) {
+                console.error("Error:", error.message);
+
+                document.getElementById("bookList").innerHTML =
+                    "<li>Unable to load books.</li>";
+            }
+        }
+
+        displayBooks();
+    </script>
 
 </body>
 </html>
